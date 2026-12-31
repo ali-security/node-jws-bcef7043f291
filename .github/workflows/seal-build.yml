@@ -1,0 +1,28 @@
+name: seal-build
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # This workflow file is not part of the published package; drop it from
+      # the working copy so npm's .gitignore-based packlist cannot pick it up.
+      - name: Remove CI-only files from the pack tree
+        run: rm -rf .github
+      # The public tarball was packed with npm 1.4.14 on node 0.10 (npm 1.x
+      # ships .gitignore as .npmignore), so pack with the same toolchain.
+      - name: Pack with node 0.10 / npm 1.4.14
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src node:0.10 \
+            sh -c 'npm install -g npm@1.4.14 && npm --version && npm pack'
+          ls -l *.tgz
+          tar tzvf jws-*.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jws-tgz
+          path: jws-*.tgz
+          if-no-files-found: error
